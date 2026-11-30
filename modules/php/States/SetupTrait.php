@@ -428,7 +428,12 @@ trait SetupTrait
           // }
         }
 
-        $deckContent[] = ['card' => ['properties' => Cards::generateUnique($card['content'])], 'n' => 1];
+        // Several copies of the same unique share one key: keep the API quantity
+        // (only the API's legality check limits it, e.g. sandbox allows duplicates).
+        $deckContent[] = [
+          'card' => ['properties' => Cards::generateUnique($card['content'])],
+          'n' => $card['quantity'] ?? 1,
+        ];
         continue;
       }
 
