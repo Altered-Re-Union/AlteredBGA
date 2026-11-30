@@ -36,6 +36,11 @@ const OPTION_DF_DEMO = 5;
 const OPTION_DF_TEST = 6;
 const OPTION_DF_SEALED = 7;
 const OPTION_DF_PRECON = 8;
+
+// Deck lock (tournaments only): appended to the format sent to the Altered API, which then
+// locks each player on the deck of their first game of the tournament (altered-bga-api).
+const OPTION_DECK_LOCK = 156;
+const DECK_LOCK_FORMAT_SUFFIX = '_L';
 // const OPTION_SAME_MAP_RANDOM = 0;
 
 /*

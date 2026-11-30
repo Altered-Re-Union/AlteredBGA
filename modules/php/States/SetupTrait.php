@@ -310,7 +310,7 @@ trait SetupTrait
     // eventFormat keeps carrying the plain format (STANDARD, SEALED...), as it did before
     // the base64 envelope: decks-api filters on it directly.
     $apiRequest = array_merge($request, $this->getAlteredApiPayload(true));
-    $apiRequest['eventFormat'] = Globals::getDeckFormat();
+    $apiRequest['eventFormat'] = $this->getAlteredApiFormat();
 
     // Fetch them from MS
     $response = self::getGenericGameInfos('get_player_decks', $apiRequest);
@@ -347,7 +347,7 @@ trait SetupTrait
     $payload = [
       'env' => $this->getGameName(),
       'mode' => (int) $this->tableOptions->get(201),
-      'format' => Globals::getDeckFormat(),
+      'format' => $this->getAlteredApiFormat(),
       'tableId' => (string) $this->table_id,
       'tournamentName' => $tournamentInfo['name'] ?? null,
     ];
@@ -361,6 +361,21 @@ trait SetupTrait
     }
     // Null fields are left out rather than sent empty
     return array_filter($payload, fn($value) => !is_null($value));
+  }
+
+  /**
+   * The format as sent to the Altered API: a deck-lock tournament table gets
+   * DECK_LOCK_FORMAT_SUFFIX (FRONTIER_L), which altered-bga-api strips first thing and
+   * turns into "same deck as your first game of this tournament". Never stored: the
+   * game itself (and the end-of-game report) keeps the plain format.
+   */
+  protected function getAlteredApiFormat()
+  {
+    $format = Globals::getDeckFormat();
+    if (Globals::isDeckLock() && $this->bga->tournament->isTournament()) {
+      $format .= DECK_LOCK_FORMAT_SUFFIX;
+    }
+    return $format;
   }
 
   public function actGetDeckInfos($deckNumber)

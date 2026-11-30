@@ -74,5 +74,21 @@
         "description": "Choose among 6 fixed preconstructed decks, one per faction."
       }
     }
+  },
+  "156": {
+    "name": "Deck lock",
+    "default": 0,
+    "displaycondition": [{ "type": "otheroption", "id": 155, "value": [0, 1, 2, 3, 4] }],
+    "values": {
+      "0": {
+        "name": "Disabled",
+        "description": "Players may pick a different deck for every game"
+      },
+      "1": {
+        "name": "Enabled",
+        "tmdisplay": "Deck lock",
+        "description": "Tournaments only: the deck picked for your first game of the tournament is the only one available for all of its next games"
+      }
+    }
   }
 }
