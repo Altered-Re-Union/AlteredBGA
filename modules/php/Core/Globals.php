@@ -28,6 +28,7 @@ class Globals extends \ALT\Helpers\DB_Manager
     'statMapping' => 'obj',
     'deckFormat' => 'str',
     'deckLock' => 'bool', // OPTION_DECK_LOCK, unset (= off) on tables created before it existed
+    'deckLockHashes' => 'obj', // pId => fingerprint of the locked deck ('' = not locked yet), from the deck content call
 
     'firstPlayer' => 'int',
     'skippedPlayers' => 'obj',
