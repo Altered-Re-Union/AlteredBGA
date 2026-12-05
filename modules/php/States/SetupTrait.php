@@ -10,6 +10,7 @@ use ALT\Core\Preferences;
 use ALT\Managers\Players;
 use ALT\Managers\Cards;
 use ALT\Managers\Meeples;
+use ALT\Helpers\DeckList;
 use ALT\Helpers\Log;
 
 trait SetupTrait
@@ -310,7 +311,7 @@ trait SetupTrait
     // eventFormat keeps carrying the plain format (STANDARD, SEALED...), as it did before
     // the base64 envelope: decks-api filters on it directly.
     $apiRequest = array_merge($request, $this->getAlteredApiPayload(true));
-    $apiRequest['eventFormat'] = Globals::getDeckFormat();
+    $apiRequest['eventFormat'] = $this->getAlteredApiFormat();
 
     // Fetch them from MS
     $response = self::getGenericGameInfos('get_player_decks', $apiRequest);
@@ -347,20 +348,75 @@ trait SetupTrait
     $payload = [
       'env' => $this->getGameName(),
       'mode' => (int) $this->tableOptions->get(201),
-      'format' => Globals::getDeckFormat(),
+      'format' => $this->getAlteredApiFormat(),
       'tableId' => (string) $this->table_id,
       'tournamentName' => $tournamentInfo['name'] ?? null,
     ];
+    // Lets altered-bga-api bind one sealed pool / one locked deck across every stage of a tournament
+    $parentId = $tournamentInfo['tournament_parent_id'] ?? null;
+    $payload['tournamentParentId'] = is_null($parentId) ? null : (int) $parentId;
     if ($forDeckList) {
-      // Lets altered-bga-api bind one sealed pool across every stage of a tournament
-      $parentId = $tournamentInfo['tournament_parent_id'] ?? null;
-      $payload['tournamentParentId'] = is_null($parentId) ? null : (int) $parentId;
       // BGA group ID associated with the tournament
       $group = $tournamentInfo['tournament_group'] ?? null;
       $payload['tournamentGroup'] = is_null($group) ? null : (int) $group;
+    } else {
+      // Deck lock: the deck content call must name the tournament too. Not on the deck list
+      // call, where BGA already adds tournamentId itself (it would be sent twice).
+      $id = $tournamentInfo['id'] ?? null;
+      $payload['tournamentId'] = is_null($id) ? null : (int) $id;
     }
     // Null fields are left out rather than sent empty
     return array_filter($payload, fn($value) => !is_null($value));
+  }
+
+  /**
+   * The format as sent to the Altered API: a deck-lock tournament table gets
+   * DECK_LOCK_FORMAT_SUFFIX (FRONTIER_L), which altered-bga-api strips first thing and
+   * turns into "same deck as your first game of this tournament". Never stored: the
+   * game itself (and the end-of-game report) keeps the plain format.
+   */
+  protected function getAlteredApiFormat()
+  {
+    $format = Globals::getDeckFormat();
+    if ($this->isDeckLockActive()) {
+      $format .= DECK_LOCK_FORMAT_SUFFIX;
+    }
+    return $format;
+  }
+
+  /**
+   * OPTION_DECK_LOCK only applies to tournament tables.
+   */
+  protected function isDeckLockActive()
+  {
+    return Globals::isDeckLock() && $this->bga->tournament->isTournament();
+  }
+
+  /**
+   * Deck lock: the deck must be the one of the player's previous game of the tournament.
+   * altered-bga-api finds that game in its history and sends a fingerprint of its card list
+   * with the deck content (lockedDeckHash, stored by actGetDeckInfos); it is compared here
+   * with the fingerprint of the very list the end-of-game report will send for this deck
+   * (DeckList::toText). The comparison happens here, not in the API: only the game knows
+   * how each alt-art/KS/promo print maps to its card.
+   */
+  protected function checkDeckLock($cards)
+  {
+    if (!$this->isDeckLockActive()) {
+      return;
+    }
+    $hashes = Globals::getDeckLockHashes() ?? [];
+    $pId = Players::getCurrentId();
+    // Nothing was fetched through actGetDeckInfos, so the lock is unknown
+    if (!isset($hashes[$pId])) {
+      throw new \BgaUserException(clienttranslate('Please select your deck from the list'));
+    }
+    // '' = no finished game in this tournament yet: any deck can be chosen
+    if ($hashes[$pId] !== '' && DeckList::hash(DeckList::toText($cards)) !== $hashes[$pId]) {
+      throw new \BgaUserException(
+        clienttranslate('Deck lock: you must play the same deck as in your previous games of this tournament')
+      );
+    }
   }
 
   public function actGetDeckInfos($deckNumber)
@@ -383,6 +439,15 @@ trait SetupTrait
     }
     $deck = $response['content'];
     $deckContent = [];
+
+    // Deck lock: fingerprint of the deck to play, sent by altered-bga-api once the player has
+    // finished a game of this tournament (absent before). Kept server-side for actConfirmAPIDeck.
+    if ($this->isDeckLockActive()) {
+      $hashes = Globals::getDeckLockHashes() ?? [];
+      $hashes[Players::getCurrentId()] = is_string($deck['lockedDeckHash'] ?? null) ? $deck['lockedDeckHash'] : '';
+      Globals::setDeckLockHashes($hashes);
+    }
+    unset($deck['lockedDeckHash']);
 
     if ($deck['legality'] != true) {
       throw new \BgaUserException(clienttranslate('This deck is not legal'));
@@ -451,6 +516,8 @@ trait SetupTrait
     }
     Globals::setTokenStyles($tokenStyles);
     $deck['cards'] = $deckContent;
+    // Refused right away rather than on Confirm, so the player isn't shown a deck they can't play
+    $this->checkDeckLock($deck['cards']);
     $gContent = Globals::getDeckContent();
     $gContent[Players::getCurrentId()] = $deck;
     Globals::setDeckContent($gContent);
@@ -461,6 +528,8 @@ trait SetupTrait
   public function actConfirmAPIDeck($deckContent)
   {
     $this->gamestate->checkPossibleAction('actConfirmAPIDeck');
+    // The content comes from the client: checked again, on exactly what the end-of-game report will send
+    $this->checkDeckLock($deckContent['cards'] ?? []);
 
     $gContent = Globals::getDeckContent();
     $gContent[Players::getCurrentId()] = $deckContent;

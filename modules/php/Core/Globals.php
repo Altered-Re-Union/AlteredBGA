@@ -27,6 +27,8 @@ class Globals extends \ALT\Helpers\DB_Manager
     'undo' => 'bool',
     'statMapping' => 'obj',
     'deckFormat' => 'str',
+    'deckLock' => 'bool', // OPTION_DECK_LOCK, unset (= off) on tables created before it existed
+    'deckLockHashes' => 'obj', // pId => fingerprint of the locked deck ('' = not locked yet), from the deck content call
 
     'firstPlayer' => 'int',
     'skippedPlayers' => 'obj',
@@ -272,6 +274,7 @@ class Globals extends \ALT\Helpers\DB_Manager
     self::setDeckOptions(OPTION_DECKS_STARTER);
     self::setBeginner($options[OPTION_BEGINNER] ?? 1);
     self::setUndo($options[OPTION_UNDO] ?? 0);
+    self::setDeckLock(($options[OPTION_DECK_LOCK] ?? 0) == 1);
   }
 
   public static function getStorm($ui = false)
