@@ -6329,6 +6329,9 @@ abstract class FlowConvertor
           // If there is a condition on condition, we add it
           if (isset($calculated['conditionConditions'])) {
             $template['conditions'] = array_merge($template['conditions'] ?? [], $calculated['conditionConditions']);
+            // Kept apart so that, when several effects of the card share this trigger, the condition
+            // can be checked on resolution instead (see Card::deferResolutionConditions)
+            $template['resolutionConditions'] = $calculated['conditionConditions'];
           }
           // if (isset($calculated['oppositeOutput'])) {
           //   $template['oppositeOutput'] = $calculated['oppositeOutput'];
