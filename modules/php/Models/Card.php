@@ -1315,7 +1315,13 @@ class Card extends \ALT\Helpers\DB_Model
     if (in_array($this->getType(), [TOKEN, CHARACTER])) {
       if ($this->getPlayer()->hasExpeditionSeasoned($this->getLocation())) {
         return true;
-      } elseif ($this->isGigantic() && $this->getPlayer()->hasExpeditionSeasoned()) {
+      } elseif (
+        // Gigantic: in both Expeditions, so seasoned by an "Expedition seasoned" card in either of them
+        $this->isGigantic() &&
+        in_array($this->getLocation(), STORMS) &&
+        ($this->getPlayer()->hasExpeditionSeasoned(STORM_LEFT) || $this->getPlayer()->hasExpeditionSeasoned(STORM_RIGHT))
+      ) {
+        return true;
       } elseif ($this->isSeasonedFromOppositeSourceCharacter()) {
         return true;
       }
