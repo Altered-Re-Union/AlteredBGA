@@ -78,6 +78,7 @@ class PlayCard extends \ALT\Models\Action
   {
     $card = $this->getCard();
     return !$card->isExhaustedReservePlayBlocked($player)
+      && $card->isPlayConditionMet($player)
       && !empty($card->getPlayableLocation($player, null, $this->getArg('free')))
       && $card->getMinManaOrbs() <= $player->getTotalMana();
   }
@@ -91,7 +92,8 @@ class PlayCard extends \ALT\Models\Action
       throw new \BgaVisibleSystemException('Card cannot be played. Should not happen');
     }
 
-    $locations[$cId] = $card->getPlayableLocation($player, null, $this->getArg('free'));
+    // Free plays skip canBePlayed: still enforce "I can't be played unless ..."
+    $locations[$cId] = $card->isPlayConditionMet($player) ? $card->getPlayableLocation($player, null, $this->getArg('free')) : [];
     // $type = $card->getType();
     // $subTypes = $card->getSubtypes();
     // if ($type == PERMANENT && !in_array(LANDMARK, $subTypes)) {

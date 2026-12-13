@@ -124,6 +124,7 @@ class ChooseAssignment extends \ALT\Models\Action
           // getPlayableLocation (Vaike, Kelonic Heater, …). Empty destinations are dropped below.
           return $card->getMinManaOrbs() <= $player->getTotalMana()
             && !$card->isExhaustedReservePlayBlocked($player)
+            && $card->isPlayConditionMet($player)
             && $this->cardMeetsExplicitFreeCostLimits($card, $freeCostLimits);
         })
         ->map(function ($card) use ($player, $forcedLocation, $free) {
@@ -137,6 +138,7 @@ class ChooseAssignment extends \ALT\Models\Action
       $scouts = $handCards
         ->filter(function ($card) use ($player, $authorizedTypes, $free, $freeCostLimits, $matchesSubType) {
           $meetsFreeScoutCost = $free
+            && $card->isPlayConditionMet($player)
             && $this->cardMeetsExplicitFreeCostLimits($card, $freeCostLimits);
           return $card->getScout() > 0
             && in_array($card->getType(), $authorizedTypes)
