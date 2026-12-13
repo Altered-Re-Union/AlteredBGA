@@ -6,6 +6,7 @@ use ALT\Core\Globals;
 use ALT\Core\Notifications;
 use ALT\Core\Engine;
 use ALT\Core\Stats;
+use ALT\Helpers\DeckList;
 use ALT\Helpers\Log;
 use ALT\Managers\Players;
 use ALT\Managers\Meeples;
@@ -29,14 +30,8 @@ trait EndGameTrait
     $players = [];
     $winningId = null;
     foreach (Players::getAll() as $pId => $player) {
-      $deck = '';
-      foreach (Globals::getDeckContent()[$pId]['cards'] ?? [] as $entry) {
-        $card = $entry['card'] ?? null;
-        $uid = $card instanceof Card ? $card->getUid() : ($card['properties']['uid'] ?? null);
-        if ($uid !== null) {
-          $deck .= "{$entry['n']} {$uid}\n";
-        }
-      }
+      // Same list the deck lock fingerprints (DeckList::hash, SetupTrait::checkDeckLock)
+      $deck = DeckList::toText(Globals::getDeckContent()[$pId]['cards'] ?? []);
       $played = Globals::getPlayedCardsHistory()[$pId] ?? [];
       $playedStr = '';
       foreach ($played as $uid => $n) {
