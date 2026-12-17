@@ -887,7 +887,7 @@ class Card extends \ALT\Helpers\DB_Model
       $parallelOutput = [];
       // looks like Payment is not used anymore
       foreach ($power['childs'] as $i => $pow) {
-        list($payment, $output) = $this->checkReaction($pow, $event);
+        list($payment, $output) = $this->checkReaction($this->deferResolutionConditions($pow), $event);
         if (!is_null($output) && !empty($output)) {
           $parallelOutput[] = $output;
         }
@@ -925,6 +925,29 @@ class Card extends \ALT\Helpers\DB_Model
     // $power['output']['sourceId'] = $this->id;
 
     // return [$power['payment'] ?? [], $power['output']];
+  }
+
+  /**
+   * When several effects of a card share a trigger, the player chooses their order, and resolving one
+   * may change the "If ..." condition of another (e.g. "At Dusk — If you control a token: ..." after an
+   * effect creating a token). Such conditions are thus checked on resolution, not when the trigger happens.
+   */
+  protected function deferResolutionConditions($power)
+  {
+    $deferred = array_values(array_intersect($power['resolutionConditions'] ?? [], $power['conditions'] ?? []));
+    if (empty($deferred) || ($power['n'] ?? 'once') != 'once' || !isset($power['output']) || isset($power['oppositeOutput'])) {
+      return $power;
+    }
+
+    $power['conditions'] = array_values(array_diff($power['conditions'], $deferred));
+    $power['output'] = FT::ACTION(CHECK_CONDITION, [
+      'conditions' => $deferred,
+      'previousEvent' => true,
+      'effect' => $power['output'],
+      // Non-flow opposite: keeps the node doable, and does nothing if the condition is not met
+      'oppositeEffect' => 'NONE',
+    ]);
+    return $power;
   }
 
   protected function checkReaction($power, $event)
