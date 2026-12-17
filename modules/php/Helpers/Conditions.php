@@ -468,9 +468,24 @@ abstract class Conditions
 
   public static function myExpeditionHasMoved($card, $event)
   {
-    $stormMoves = Globals::getStormMoves()[$card->getPId()] ?? null;
-    $stormMoves = $stormMoves[$card->getLocation()] ?? null;
-    return $event['pId'] == $card->getPId() && !is_null($stormMoves) && ($stormMoves['moves'] ?? 0) > 0 && !Globals::isTieBreakerMode() && (!isset($event['expedition']) || $event['expedition'] == $card->getLocation());
+    if ($event['pId'] != $card->getPId() || Globals::isTieBreakerMode()) {
+      return false;
+    }
+    $stormMoves = Globals::getStormMoves()[$card->getPId()] ?? [];
+
+    // Gigantic (natively or e.g. through Eat Me Energy Bars): "my Expedition" means both of my
+    // Expeditions, so it only triggers once both of them have moved forward
+    if ($card->isGigantic() && in_array($card->getLocation(), STORMS)) {
+      foreach (STORMS as $storm) {
+        if (($stormMoves[$storm]['moves'] ?? 0) <= 0) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    return ($stormMoves[$card->getLocation()]['moves'] ?? 0) > 0 &&
+      (!isset($event['expedition']) || $event['expedition'] == $card->getLocation());
   }
   
   public static function anyOfMyExpeditionsHasMoved($card, $event)
