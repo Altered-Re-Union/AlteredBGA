@@ -2394,7 +2394,8 @@ class SpecialEffect extends \ALT\Models\Action
           }
         }
         if (empty($maxIds)) {
-          return [];
+          // No Character to sacrifice: the effect does nothing, but the action must still resolve
+          break;
         } elseif (count($maxIds) == 1) {
           $this->insertAsChild(FT::ACTION(DISCARD, ['cardId' => $maxIds[0], 'desc' => 'sacrifice'], ['pId' => $opponent->getId(), 'sourceId' => $card->getId()]));
         } else {
