@@ -727,6 +727,22 @@ class Notifications
 
   public static function exhaustEffect($player, $card, $source)
   {
+    if ($card->getLocation() == MANA) {
+      // must not reveal hidden info
+      self::notifyAll('publicExhaustMana', clienttranslate('${player_name} exhaust a mana orb (${card_name2}\'s effect)'), [
+        'player' => $player,
+        'card2' => $source,
+        'mana' => $player->getMana(),
+      ]);
+      self::notify($player, 'privateExhaustMana', clienttranslate('${player_name} exhaust ${card_name} (mana orb) (${card_name2}\'s effect)'), [
+        'player' => $player,
+        'card' => $card,
+        'card2' => $source,
+        'totalMana' => $player->getTotalMana(),
+        'mana' => $player->getMana(),
+      ]);
+      return;
+    }
     self::notifyAll('tap', clienttranslate('${player_name} exhaust ${card_name} (${card_name2}\'s effect)'), [
       'player' => $player,
       'card' => $card,
