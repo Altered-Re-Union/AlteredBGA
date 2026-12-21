@@ -140,7 +140,6 @@ const PRECON_MU_UNIQUES = [
 
 const PRECON_LY = [
   'LY_Common_YeongGiEmber' => 1,
-  'LY_Common_StigmaofHavoc' => 1,
   'LY_Rare_LakshmisOwl' => 3,
   'LY_Rare_BestowingSloth' => 3,
   'LY_Common_Carbunclo' => 2,
@@ -153,7 +152,7 @@ const PRECON_LY = [
   'LY_Rare_AloeVera' => 2,
   'LY_Common_Hathor' => 3,
   'LY_Common_ClothCocoon' => 1,
-  'LY_Common_Anansi' => 2,
+  'LY_Common_Anansi' => 3,
   'LY_Common_RekaThurifer' => 3,
   'LY_Rare_OffYouGo' => 1,
   'LY_Rare_ParliamentofAshes' => 1,
@@ -191,17 +190,18 @@ const PRECON_LY_UNIQUES = [
     ],
   ],
   [
-    'reference' => 'ALT_EOLE_B_LY_108_U_5314',
+    'reference' => 'ALT_CYCLONE_B_LY_66_U_1004',
     'mainFaction' => ['reference' => 'LY'],
-    'name' => 'Fragrant Meerkat',
+    'name' => 'Mountain Guide',
     'cardType' => ['reference' => 'CHARACTER'],
-    'subTypes' => ['ANIMAL', 'ARTIST'],
-    'typeline' => 'Character - Animal Artist',
-    'illustrator' => 'Zaeliven',
-    'elements' => ['MAIN_COST' => 3, 'RECALL_COST' => 3, 'FOREST_POWER' => 1, 'MOUNTAIN_POWER' => 1, 'OCEAN_POWER' => 3],
+    'subTypes' => ['ANIMAL'],
+    'typeline' => 'Character - Animal',
+    'illustrator' => 'Ba Vo',
+    'elements' => ['MAIN_COST' => 2, 'RECALL_COST' => 2, 'FOREST_POWER' => 1, 'MOUNTAIN_POWER' => 2, 'OCEAN_POWER' => 0],
     'uniqueReduced' => [
-      ['effects' => [23, 191, 48]],
-      ['effects' => [24, 177, 399]],
+      ['effects' => [15, 191, 488]],
+      ['effects' => [22, 660, 562]],
+      ['effects' => [192, 191, 428]],
     ],
   ],
 ];
@@ -365,17 +365,18 @@ const PRECON_YZ = [
 
 const PRECON_YZ_UNIQUES = [
   [
-    'reference' => 'ALT_EOLE_B_YZ_112_U_2205',
+    'reference' => 'ALT_EOLE_B_YZ_112_U_2620',
     'mainFaction' => ['reference' => 'YZ'],
     'name' => 'Qorgan Exorcist',
     'cardType' => ['reference' => 'CHARACTER'],
     'subTypes' => ['MAGE'],
     'typeline' => 'Character - Mage',
     'illustrator' => 'Nestor Papatriantafyllou',
-    'elements' => ['MAIN_COST' => 2, 'RECALL_COST' => 2, 'FOREST_POWER' => 1, 'MOUNTAIN_POWER' => 2, 'OCEAN_POWER' => 2],
+    'elements' => ['MAIN_COST' => 2, 'RECALL_COST' => 2, 'FOREST_POWER' => 1, 'MOUNTAIN_POWER' => 1, 'OCEAN_POWER' => 2],
     'uniqueReduced' => [
       ['effects' => [24, 884, 847]],
-      ['effects' => [794, 191, 70]],
+      ['effects' => [12, 884, 90]],
+      ['effects' => [192, 191, 193]],
     ],
   ],
   [
