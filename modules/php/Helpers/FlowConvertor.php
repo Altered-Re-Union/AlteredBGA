@@ -6060,13 +6060,8 @@ abstract class FlowConvertor
       ],
       924 => [
         'description' => clienttranslate('Exhaust one of your Mana Orbs.'),
-        'output' => FT::ACTION(TARGET, [
-          'targetPlayer' => ME,
-          'targetLocation' => [MANA],
-          'targetType' => [CHARACTER, SPELL, TOKEN, PERMANENT],
-          'isNotTapped' => true,
-          'effect' => FT::ACTION(EXHAUST, ['cardId' => EFFECT]),
-        ]),
+        // Not a TARGET on MANA: selecting a ready orb there readies another one (Mana Eruption logic)
+        'output' => FT::ACTION(EXHAUST, ['cardId' => MANA]),
       ],
       925 => [
         'description' => clienttranslate('Put a card from your hand in Reserve.'),
