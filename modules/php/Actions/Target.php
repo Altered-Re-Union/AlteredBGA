@@ -316,9 +316,13 @@ class Target extends \ALT\Models\Action
 
     $compareFilter = $this->resolveCompareTargetBiomeFilter();
 
+    // "Target ... Play it" (e.g. Brainwash): a card that can't be played (playCondition) is not a valid target
+    $effect = $this->getArg('effect');
+    $playedBy = is_array($effect) && ($effect['action'] ?? null) == PLAY_CARD ? $player : null;
+
     // Which criteria ?
     $allowSelfAsSecondBoostSwap = $this->canTargetSourceAsBoostSwapPair($sourceId, $previousTargetId);
-    $cards = $cards->filter(function ($c) use ($excludeSelf, $excludePreviousTarget, $previousTargetId, $sourceId, $allowSelfAsSecondBoostSwap, $maxHandCost, $subType, $notSubTypes, $player, $checkTough, $filteredBiomes, $excludedBiomes, $isTapped, $maxStatistic, $augmentOnly, $ascendedOnly, $monoBiome, $maxBaseCost, $minBaseCost, $isNotTapped, $compareFilter,$noBoostIfBoosted) {
+    $cards = $cards->filter(function ($c) use ($excludeSelf, $excludePreviousTarget, $previousTargetId, $sourceId, $allowSelfAsSecondBoostSwap, $maxHandCost, $subType, $notSubTypes, $player, $checkTough, $filteredBiomes, $excludedBiomes, $isTapped, $maxStatistic, $augmentOnly, $ascendedOnly, $monoBiome, $maxBaseCost, $minBaseCost, $isNotTapped, $compareFilter, $noBoostIfBoosted, $playedBy) {
       if ($excludeSelf && $c->getId() == $sourceId && !$allowSelfAsSecondBoostSwap) {
         return false;
       }
@@ -358,6 +362,10 @@ class Target extends \ALT\Models\Action
       }
 
       if($noBoostIfBoosted && $c->countToken(BOOST) > 0){
+        return false;
+      }
+
+      if (!is_null($playedBy) && !$c->isPlayConditionMet($playedBy)) {
         return false;
       }
 

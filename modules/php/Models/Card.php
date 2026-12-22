@@ -322,18 +322,8 @@ class Card extends \ALT\Helpers\DB_Model
       return false;
     }
     
-    $playCondition = $this->getPlayCondition();
-    if ($playCondition != null) {
-      if (!Conditions::check(['condition' => $playCondition], $this, null)) {
-        return false;
-      }
-    }
-
-    $playCondition = $this->getPlayCondition();
-    if ($playCondition != null) {
-      if (!Conditions::check(['condition' => $playCondition], $this, null)) {
-        return false;
-      }
+    if (!$this->isPlayConditionMet($player)) {
+      return false;
     }
 
     $cost = $this->getCost($scout, $reserveFlipCost);
@@ -396,6 +386,27 @@ class Card extends \ALT\Helpers\DB_Model
       }
     }
     return $cost <= $mana && $this->getMinManaOrbs() <= $totalMana;
+  }
+
+  /**
+   * "I can't be played unless ..." (playCondition), checked for the player who would play the card.
+   * Used by both paid (canBePlayed) and free (PlayCard, ChooseAssignment, Target -> PLAY_CARD) plays.
+   */
+  public function isPlayConditionMet($player = null)
+  {
+    $playCondition = $this->getPlayCondition();
+    if ($playCondition == null) {
+      return true;
+    }
+
+    // Conditions are evaluated for the card's player: when someone else plays it (e.g. Brainwash
+    // on an opponent's Reserve), evaluate them as if that player controlled it, without saving anything
+    $card = $this;
+    if (!is_null($player) && $this->pId != $player->getId()) {
+      $card = clone $this;
+      $card->pId = $player->getId();
+    }
+    return Conditions::check(['condition' => $playCondition], $card, null);
   }
 
   /**
