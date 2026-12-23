@@ -2017,6 +2017,12 @@ abstract class Conditions
     return true;
   }
 
+  /** A card goes to the discard pile from a hand or a Reserve (CardsData v7 trigger 1578, with isDiscardByOwner). */
+  public static function isDiscardedFromHandOrReserve($card, $event)
+  {
+    return self::isDiscarded($card, $event, 'hand', 'discard') || self::isDiscarded($card, $event, 'reserve', 'discard');
+  }
+
   public static function isMyselfDiscarded($card, $event, $from = null, $to = null)
   {
     return $event['cardId'] == $card->getId() && self::isDiscarded($card, $event, $from, $to);

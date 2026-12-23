@@ -373,6 +373,19 @@ abstract class FlowConvertor
         'trigger' => 'EndTurn',
         'condition' => ['isMe'],
       ],
+      // CardsData v7 canonical fragments (split from the composite outputs 818, 799 and 529)
+      1951 => ['description' => clienttranslate('When any player passes —'), 'trigger' => 'EndTurn'],
+      1578 => [
+        'description' => clienttranslate('When you discard a card from your hand or your Reserve —'),
+        'trigger' => 'Discard',
+        'condition' => ['isDiscardByOwner', 'isDiscardedFromHandOrReserve'],
+      ],
+      1165 => [
+        // see the edge case in constructEffect: also support abilities activated from Reserve (as 529)
+        'description' => clienttranslate('When a card joins the discard pile —'),
+        'trigger' => 'Discard',
+        'condition' => 'isDiscarded::discard',
+      ],
       // EOLE triggers
       797 => [
         'description' => clienttranslate('When a {D} ability is activated on your turn —'),
@@ -5482,6 +5495,51 @@ abstract class FlowConvertor
           ],
         ],
       ],
+      // CardsData v7 canonical fragments: the composite outputs 477, 579, 568, 593, 607, 650, 570,
+      // 818, 799 and 529 split into their parts (the keyword part is its own line: 142, 46, 123, 47).
+      1141 => ['description' => clienttranslate('I lose 1 boost.'), 'output' => FT::LOOSE(ME, BOOST)], // + edge case
+      1817 => [
+        'description' => clienttranslate(
+          'Target a Character facing me. I gain its subtypes and X boosts, where X equals its highest statistic.'
+        ),
+        'output' => FT::ACTION(TARGET, [
+          'effect' => FT::ACTION(SPECIAL_EFFECT, ['effect' => 'doppelganger']),
+          'targetLocation' => ['opponentSource'],
+        ]),
+      ], // + edge case (DoppelGanger, as 579)
+      1373 => [
+        'description' => clienttranslate('I gain 1 boost per Character in the Expeditions facing me.'),
+        'output' => FT::ACTION(SPECIAL_EFFECT, ['effect' => 'boostXOpponentExpedition']),
+      ],
+      1340 => [
+        'description' => clienttranslate('You may discard any number of cards from your Reserve to give me that many boosts.'),
+        'output' => FT::ACTION(DISCARD_DO, ['effect' => FT::GAIN(ME, BOOST, 'X')]),
+      ],
+      1341 => [
+        'description' => clienttranslate('You may sacrifice any number of Permanents to give me that many boosts.'),
+        'output' => FT::ACTION(DISCARD_DO, [
+          'sacrifice' => true,
+          'targetType' => [PERMANENT],
+          'targetLocation' => IN_PLAY,
+          'effect' => FT::GAIN(ME, BOOST, 'X'),
+        ]),
+      ],
+      1352 => [
+        'description' => clienttranslate('I\'m also considered an Expedition Permanent, even when not in play.'),
+        'attributes' => ['additionalType' => [PERMANENT]],
+      ],
+      1353 => [
+        'description' => clienttranslate('I\'m also considered a Spell, even when not in play.'),
+        'attributes' => ['additionalType' => [SPELL]],
+      ],
+      1522 => [
+        'description' => clienttranslate('You may play a card.'),
+        'output' => FT::ACTION(CHOOSE_ASSIGNMENT, ['actions' => ['play']], ['optional' => true]),
+      ],
+      1950 => [
+        'description' => clienttranslate('Discard all cards other than me from play and Reserve.'),
+        'output' => FT::ACTION(SPECIAL_EFFECT, ['effect' => 'hunger']),
+      ],
       811 => [
         'description' => clienttranslate('<RESUPPLY>. If you put a Character in Reserve this way, it gains 1 boost.'),
         'output' => FT::ACTION(RESUPPLY, ['boostIfMatchCondition' => '1:isType:character']),
@@ -6513,6 +6571,22 @@ abstract class FlowConvertor
         ],
       ];
       $properties['seasoned'] = true;
+    } elseif ($trinity['output'] == 1817) {
+      // DoppelGanger (CardsData v7: 579 without <SEASONED>, now its own line 46). The targeting is the
+      // output, merged with the card's other {H} lines; the reset when leaving is added here.
+      $properties['effectPassive']['LeaveExpedition'] = [
+        'output' => FT::ACTION(SPECIAL_EFFECT, ['effect' => 'resetCard']),
+      ];
+    } elseif ($trinity['output'] == 1141 && isset($node['AfterDusk'])) {
+      // At Night — I lose 1 boost (CardsData v7: 477 without <ETERNAL>, now its own line 142)
+      $node['AfterDusk']['conditions'] = array_merge($node['AfterDusk']['conditions'] ?? [], ['isMe', 'hasBoost']);
+    } elseif ($trinity['trigger'] == 1165 && isset($node['Discard'])) {
+      // The hunger (CardsData v7: 529's passive): a support ability activated from Reserve
+      // discards its card too
+      $node['ChooseAssignment'] = [
+        'conditions' => ['isAfternoon', 'isFromReserve', 'isSupportEffect'],
+        'output' => $node['Discard']['output'],
+      ];
     } elseif ($trinity['output'] == 646) {
       if ($trinity['trigger'] == 22) {
         $properties['effectHand'] = FT::ACTION(TARGET, [
